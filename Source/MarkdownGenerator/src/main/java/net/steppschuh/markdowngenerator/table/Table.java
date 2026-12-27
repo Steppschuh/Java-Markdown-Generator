@@ -108,14 +108,13 @@ public class Table extends MarkdownElement {
         }
 
         StringBuilder escaped = new StringBuilder();
-        boolean backslash = false;
+        char separator = SEPARATOR.charAt(0);
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            if (c == SEPARATOR.charAt(0) && !backslash) {
+            if (c == separator && (i == 0 || value.charAt(i - 1) != '\\')) {
                 escaped.append('\\');
             }
             escaped.append(c);
-            backslash = c == '\\' && !backslash;
         }
         return escaped.toString();
     }
@@ -126,6 +125,7 @@ public class Table extends MarkdownElement {
 
         StringBuilder sb = new StringBuilder();
 
+        String escapedIndicator = trimmingIndicator == null ? null : escapeCell(trimmingIndicator);
         String headerSeparator = generateHeaderSeparator(columnWidths, alignments);
         boolean headerSeperatorAdded = !firstRowIsHeader;
         if (!firstRowIsHeader) {
@@ -144,8 +144,11 @@ public class Table extends MarkdownElement {
                     }
                 }
 
-                if (value.equals(trimmingIndicator)) {
-                    value = StringUtil.fillUpLeftAligned(value, trimmingIndicator, columnWidths.get(columnIndex));
+                if (!value.isEmpty() && value.equals(escapedIndicator)) {
+                    int width = columnWidths.get(columnIndex);
+                    // Repeat only complete indicators so an escape is never split.
+                    value = StringUtil.fillUpLeftAligned(value, escapedIndicator, width - width % value.length());
+                    value = StringUtil.fillUpLeftAligned(value, WHITESPACE, width);
                     value = surroundValueWith(value, WHITESPACE);
                 } else {
                     int alignment = getAlignment(alignments, columnIndex);

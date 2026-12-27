@@ -35,6 +35,24 @@ public class TableTest {
     }
 
     @Test
+    public void preservePipesAlreadyPrecededByBackslashes() throws Exception {
+        TableRow<String> row = new TableRow<>(Arrays.asList("a\\\\|b", "c|d"));
+        assertEquals("| a\\\\|b | c\\|d |", row.serialize());
+    }
+
+    @Test
+    public void repeatEscapedTrimmingIndicatorWithinColumnWidth() {
+        Table table = new Table.Builder()
+                .withRowLimit(3).withTrimmingIndicator("|")
+                .addRow("Title", "Head")
+                .addRow("a", "1").addRow("b", "2")
+                .addRow("c", "3").addRow("d", "4")
+                .build();
+
+        assertEquals("| \\|\\|  | \\|\\| |", table.serialize().split(System.lineSeparator())[3]);
+    }
+
+    @Test
     public void example1() throws Exception {
         List<TableRow> rows = Arrays.asList(
                 new TableRow(Arrays.asList(
