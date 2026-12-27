@@ -102,12 +102,30 @@ public class Table extends MarkdownElement {
         this.alignments = alignments;
     }
 
+    static String escapeCell(String value) {
+        if (!value.contains(SEPARATOR)) {
+            return value;
+        }
+
+        StringBuilder escaped = new StringBuilder();
+        char separator = SEPARATOR.charAt(0);
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == separator && (i == 0 || value.charAt(i - 1) != '\\')) {
+                escaped.append('\\');
+            }
+            escaped.append(c);
+        }
+        return escaped.toString();
+    }
+
     @Override
     public String serialize() {
         Map<Integer, Integer> columnWidths = getColumnWidths(rows, minimumColumnWidth);
 
         StringBuilder sb = new StringBuilder();
 
+        String escapedIndicator = trimmingIndicator == null ? null : escapeCell(trimmingIndicator);
         String headerSeparator = generateHeaderSeparator(columnWidths, alignments);
         boolean headerSeperatorAdded = !firstRowIsHeader;
         if (!firstRowIsHeader) {
@@ -122,12 +140,15 @@ public class Table extends MarkdownElement {
                 if (row.getColumns().size() > columnIndex) {
                     Object valueObject = row.getColumns().get(columnIndex);
                     if (valueObject != null) {
-                        value = valueObject.toString();
+                        value = escapeCell(valueObject.toString());
                     }
                 }
 
-                if (value.equals(trimmingIndicator)) {
-                    value = StringUtil.fillUpLeftAligned(value, trimmingIndicator, columnWidths.get(columnIndex));
+                if (!value.isEmpty() && value.equals(escapedIndicator)) {
+                    int width = columnWidths.get(columnIndex);
+                    // Repeat only complete indicators so an escape is never split.
+                    value = StringUtil.fillUpLeftAligned(value, escapedIndicator, width - width % value.length());
+                    value = StringUtil.fillUpLeftAligned(value, WHITESPACE, width);
                     value = surroundValueWith(value, WHITESPACE);
                 } else {
                     int alignment = getAlignment(alignments, columnIndex);
@@ -252,7 +273,7 @@ public class Table extends MarkdownElement {
             if (value == null) {
                 continue;
             }
-            maximum = Math.max(value.toString().length(), maximum);
+            maximum = Math.max(escapeCell(value.toString()).length(), maximum);
         }
         return maximum;
     }
