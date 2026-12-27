@@ -102,6 +102,24 @@ public class Table extends MarkdownElement {
         this.alignments = alignments;
     }
 
+    static String escapeCell(String value) {
+        if (!value.contains(SEPARATOR)) {
+            return value;
+        }
+
+        StringBuilder escaped = new StringBuilder();
+        boolean backslash = false;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == SEPARATOR.charAt(0) && !backslash) {
+                escaped.append('\\');
+            }
+            escaped.append(c);
+            backslash = c == '\\' && !backslash;
+        }
+        return escaped.toString();
+    }
+
     @Override
     public String serialize() {
         Map<Integer, Integer> columnWidths = getColumnWidths(rows, minimumColumnWidth);
@@ -122,7 +140,7 @@ public class Table extends MarkdownElement {
                 if (row.getColumns().size() > columnIndex) {
                     Object valueObject = row.getColumns().get(columnIndex);
                     if (valueObject != null) {
-                        value = valueObject.toString();
+                        value = escapeCell(valueObject.toString());
                     }
                 }
 
@@ -252,7 +270,7 @@ public class Table extends MarkdownElement {
             if (value == null) {
                 continue;
             }
-            maximum = Math.max(value.toString().length(), maximum);
+            maximum = Math.max(escapeCell(value.toString()).length(), maximum);
         }
         return maximum;
     }
